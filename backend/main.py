@@ -1,6 +1,9 @@
 from fastapi import UploadFile, File, HTTPException
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+import pymupdf
+from fastapi import UploadFile, File, HTTPException
+
 
 app = FastAPI(
     title="ClearIt API",
@@ -26,33 +29,50 @@ def health():
 
 @app.post("/upload")
 async def upload_document(file: UploadFile = File(...)):
-
-    allowed_types = {
-        "application/pdf",
-        "image/png",
-        "image/jpeg"
-    }
-
-    if file.content_type not in allowed_types:
+    if not file.filename.lower().endswith(".pdf"):
         raise HTTPException(
             status_code=400,
-            detail="Only PDF, PNG and JPG files are allowed"
+            detail="Only PDF files are allowed"
         )
 
     content = await file.read()
 
-    max_size = 10 * 1024 * 1024
-
-    if len(content) > max_size:
-        raise HTTPException(
-            status_code=400,
-            detail="File size must be below 10 MB"
+    try:
+        pdf = pymupdf.open(
+            stream=content,
+            filetype="pdf"
         )
 
-    return {
-        "message": "Document uploaded successfully",
-        "filename": file.filename,
-        "content_type": file.content_type,
-        "size": len(content),
-        "status": "uploaded"
-    }
+        extracted_text = ""
+
+        for page in pdf:
+            extracted_text += page.get_text() + "\n"
+
+        page_count = len(pdf)
+        pdf.close()
+
+        if not extracted_text.strip():
+            raise HTTPException(
+                status_code=422,
+                detail="No readable text found in this PDF. It may be scanned."
+            )
+
+        return {
+            "message": "PDF uploaded and text extracted successfully",
+            "filename": file.filename,
+            "content_type": file.content_type,
+            "size": len(content),
+            "status": "uploaded",
+            "page_count": page_count,
+            "character_count": len(extracted_text),
+            "extracted_text": extracted_text
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unable to read PDF: {str(e)}"
+        )

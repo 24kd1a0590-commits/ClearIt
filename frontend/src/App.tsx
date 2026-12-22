@@ -77,15 +77,28 @@ function App() {
           <p className="message">{message}</p>
         )}
 
-        {result && (
-          <div className="result">
-            <h3>Backend Response</h3>
-            <p>Filename: {result.filename}</p>
-            <p>Content type: {result.content_type}</p>
-            <p>Size: {result.size} bytes</p>
-            <p>Status: {result.status}</p>
-          </div>
-        )}
+        
+{result && (
+  <div className="result">
+    <h3>Document Details</h3>
+
+    <p>Filename: {result.filename}</p>
+    <p>Content type: {result.content_type}</p>
+    <p>Size: {result.size} bytes</p>
+    <p>Status: {result.status}</p>
+
+    <p>Pages: {result.page_count}</p>
+
+    <p>Characters Extracted: {result.character_count}</p>
+
+    <h3>Extracted Document Text</h3>
+
+    <pre className="extracted-text">
+      {result.extracted_text}
+    </pre>
+  </div>
+)}
+
       </main>
     </div>
   );
